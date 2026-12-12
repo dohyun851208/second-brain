@@ -16,6 +16,7 @@ moved to 9_형식/현장메모.md or promoted to the skill before anything is re
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -46,11 +47,15 @@ def is_vault_owned(rel: str) -> bool:
     return rel in VAULT_OWNED_FILES or rel.startswith(VAULT_OWNED_DIRS)
 
 
-def normalise(data: bytes, name: str | None) -> bytes:
-    data = data.replace(b"\r\n", b"\n")
-    if name:
-        data = data.replace(name.encode("utf-8"), NAME_TOKEN.encode("utf-8"))
-    return data
+def normalise(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def render_template(rel: str, data: bytes, name: str | None) -> bytes:
+    # Render only the placeholders in the template, never the user's prose.
+    if rel == "AGENTS.md" and name:
+        data = data.replace(NAME_TOKEN.encode(), name.encode())
+    return normalise(data)
 
 
 def vault_name(vault: Path) -> str | None:
@@ -92,7 +97,7 @@ def matches_past_template(rel: str, content: bytes, name: str | None) -> bool | 
         old = subprocess.run(
             ["git", "-C", str(SKILL), "show", f"{sha}:{git_path}"], capture_output=True
         )
-        if old.returncode == 0 and normalise(old.stdout, None) == content:
+        if old.returncode == 0 and render_template(rel, old.stdout, name) == content:
             return True
     return False if shas else None
 
@@ -113,8 +118,8 @@ def compare(vault: Path) -> dict[str, list[str]]:
         if not target.is_file():
             result["new"].append(rel)
             continue
-        ours = normalise((TEMPLATES / rel).read_bytes(), None)
-        theirs = normalise(target.read_bytes(), name)
+        ours = render_template(rel, (TEMPLATES / rel).read_bytes(), name)
+        theirs = normalise(target.read_bytes())
         if ours == theirs:
             result["same"].append(rel)
             continue
@@ -138,12 +143,16 @@ def compare(vault: Path) -> dict[str, list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
+    if args == ["--installed"]:
+        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+        args = [str(home / "skills" / "second-brain" / "templates")]
+        print("개발본(스킬)과 Codex 설치본(비교 대상 템플릿) 대조")
     if len(args) != 1:
-        print("사용법: py -3 tools/compare_vault.py <볼트 경로>")
+        print("사용법: py -3 tools/compare_vault.py <볼트 경로 또는 --installed>")
         return 2
     vault = Path(args[0]).expanduser().resolve()
-    if not (vault / "AGENTS.md").is_file():
-        print(f"볼트가 아닙니다(AGENTS.md 없음): {vault}")
+    if system_version(vault / "AGENTS.md") == "?":
+        print(f"볼트를 확인할 수 없습니다(AGENTS.md 또는 시스템 버전 없음): {vault}")
         return 2
 
     r = compare(vault)
