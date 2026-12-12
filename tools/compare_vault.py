@@ -40,7 +40,7 @@ VAULT_OWNED_FILES = {
     "9_형식/현장메모.md",
 }
 SYSTEM_DIRS = ("8_시스템", "9_형식")
-IGNORED_PARTS = {"__pycache__", "보관"}
+IGNORED_PARTS = {"__pycache__", "보관", "_판단검증"}
 
 
 def is_vault_owned(rel: str) -> bool:

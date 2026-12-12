@@ -35,3 +35,6 @@ desktop.ini
 !/templates/7_개인정보이미지/증명사진/.gitkeep
 /templates/7_개인정보이미지/기타이미지/*
 !/templates/7_개인정보이미지/기타이미지/.gitkeep
+
+# Private judgment split manifests and local scores
+/templates/8_시스템/_판단검증/

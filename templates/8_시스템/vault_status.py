@@ -5,9 +5,11 @@ import argparse
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path, PurePosixPath
+
+from holdout import manifests, reserved
 
 RAW, PARSED, BRAIN = "0_원본", "1_파싱", "2_두뇌"
 LIBRARIES = ("5_규범자료", "6_참고자료")
@@ -111,6 +113,28 @@ def check_library(root, layer, issues):
             issues[category].append(f"{layer}/{rel}")
 
 
+def ledger_rows(ledger, raw, issues):
+    rows = {}
+    for n, line in enumerate(ledger.splitlines(), 1):
+        if line.startswith("## "):
+            break
+        if not line.strip().startswith("|"):
+            continue
+        row = cells(line)
+        if row[0] in ("원본 파일", "(아직 없음)") or re.fullmatch(r":?-+:?", row[0]):
+            continue
+        if len(row) != 6 or not row[0]:
+            issues["대장 형식 확인"].append(f"대장 {n}행")
+            continue
+        source = key(row[0], RAW)
+        if source in rows:
+            issues["대장 중복"].append(f"대장 {n}행")
+        rows[source] = row
+        if source not in raw:
+            issues["원본 누락"].append(f"대장 {n}행")
+    return rows
+
+
 def inspect_vault(root: Path) -> dict:
     agents = root / "AGENTS.md"
     if linked(agents):
@@ -138,24 +162,10 @@ def inspect_vault(root: Path) -> dict:
     for entry in brain.keys() - registered - {"index.md"}:
         if entry.endswith(".md"):
             issues["미등록 모듈"].append(f"{BRAIN}/{entry}")
-    rows, used = {}, set()
-    for n, line in enumerate(ledger.splitlines(), 1):
-        if line.startswith("## "):
-            break
-        if not line.strip().startswith("|"):
-            continue
-        row = cells(line)
-        if row[0] in ("원본 파일", "(아직 없음)") or re.fullmatch(r":?-+:?", row[0]):
-            continue
-        if len(row) != 6 or not row[0]:
-            issues["대장 형식 확인"].append(f"대장 {n}행")
-            continue
-        source = key(row[0], RAW)
-        if source in rows:
-            issues["대장 중복"].append(f"대장 {n}행")
-        rows[source] = row
-        if source not in raw:
-            issues["원본 누락"].append(f"대장 {n}행")
+    rows, used = ledger_rows(ledger, raw, issues), set()
+    destinations = Counter(key(row[3], PARSED) for row in rows.values())
+    sets = manifests(root)
+    held = 0
     for rel, path in raw.items():
         item = f"{RAW}/{rel}"
         if PRIVATE_IMAGE.search(rel):
@@ -167,9 +177,10 @@ def inspect_vault(root: Path) -> dict:
         _, _, modified, output, _, target = rows[rel]
         dest = key(output, PARSED)
         if dest in parsed:
-            if dest in used:
-                issues["파싱본 중복"].append(item)
             used.add(dest)
+            if destinations[dest] > 1:
+                issues["파싱본 중복"].append(item)
+                continue
         if stamp(modified) is None:
             issues["수정시각 확인"].append(item)
         elif stamp(modified) != int(path.stat().st_mtime):
@@ -178,8 +189,16 @@ def inspect_vault(root: Path) -> dict:
             issues["파싱 실패"].append(item)
         elif dest not in parsed:
             issues["파싱본 누락"].append(item)
-        elif not target or target == "-":
-            issues["증류 대기"].append(item)
+        elif target in ("", "-", "재증류 대기"):
+            meta = header(parsed[dest])
+            if (not dest.lower().endswith(".md") or "계약" in meta
+                    or ("원본" in meta and key(meta["원본"], RAW) != rel)
+                    or ("원본-수정시각" in meta and stamp(meta["원본-수정시각"]) != stamp(modified))):
+                issues["파싱 출처 확인"].append(item)
+            elif reserved(sets, rel, parsed[dest]):
+                held += 1
+            else:
+                issues["증류 대기"].append(item)
     for rel in parsed.keys() - used:
         if rel.lower().endswith(".md"):
             issues["대장 연결 확인"].append(f"{PARSED}/{rel}")
@@ -187,7 +206,7 @@ def inspect_vault(root: Path) -> dict:
         check_library(root, layer, issues)
     return {
         "system": version[1], "brain": brain_version[1] if brain_version else "?",
-        "originals": len(raw), "modules": len(registered),
+        "originals": len(raw), "modules": len(registered), "held_out": held,
         "counts": {k: len(v) for k, v in sorted(issues.items())},
         "details": {k: sorted(v) for k, v in sorted(issues.items())},
     }

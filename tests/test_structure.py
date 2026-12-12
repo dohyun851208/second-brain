@@ -17,7 +17,7 @@ VAULT_PATH = re.compile(r"`((?:[0-9]_[^`/\s]+|AGENTS\.md|CLAUDE\.md)[^`\s]*)`")
 # Documents that describe the vault: the conductor, layer guides, system files.
 DOCS = [ROOT / "SKILL.md", *sorted(TEMPLATES.rglob("*.md"))]
 # Folders the vault creates only when needed, so the templates don't ship them.
-ON_DEMAND = ("5_규범자료/_지난판/", "8_시스템/보관/", "9_형식/서식프로필/")
+ON_DEMAND = ("8_시스템/_판단검증/", "5_규범자료/_지난판/", "8_시스템/보관/", "9_형식/서식프로필/")
 # Layers that hold the user's own files; paths there are examples, not system files.
 USER_LAYERS = ("0_원본/", "1_파싱/", "5_규범자료/", "6_참고자료/", "7_개인정보이미지/")
 # v1 folder names, mentioned only by the migration steps in SKILL.md.

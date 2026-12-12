@@ -94,10 +94,20 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(compare.main([str(self.v)]), 2)
 
     def test_reviewed_without_a_rule_is_not_requeued(self):
-        for i, state in enumerate(("검토완료(무신호)", "보류(화자)", "제외(타인)", "-")):
+        for i, state in enumerate(("검토완료(무신호)", "보류(화자)", "제외(타인)", "-", "재증류 대기")):
             self.row(self.put(f"0_원본/{i}.txt"), f"{i}.md", state)
             self.put(f"1_파싱/{i}.md")
-        self.assertEqual(self.counts(), {"증류 대기": 1})
+        self.assertEqual(self.counts(), {"증류 대기": 2})
+
+    def test_misfiled_or_shared_outputs_never_become_compiler_input(self):
+        self.row(self.put("0_원본/a.md"), "공통.md")
+        self.row(self.put("0_원본/b.md"), "공통.md")
+        self.row(self.put("0_원본/c.md"), "교재.md")
+        self.row(self.put("0_원본/d.md"), "오류.md")
+        self.put("1_파싱/공통.md")
+        self.put("1_파싱/교재.md", "---\n계약: 참조 — 증류 금지\n---")
+        self.put("1_파싱/오류.md", "---\n원본: 0_원본/기타.md\n---")
+        self.assertEqual(self.counts(), {"파싱본 중복": 2, "파싱 출처 확인": 2})
 
     def test_empty_vault_and_missing_module(self):
         self.assertEqual(self.counts(), {})

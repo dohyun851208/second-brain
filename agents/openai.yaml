@@ -1,4 +1,4 @@
 interface:
   display_name: "Second Brain"
-  short_description: "내 판단 기준·남의 자료·개인정보 이미지를 분리 관리하는 개인화 볼트"
-  default_prompt: "$second-brain 스킬로 이 폴더를 초기화하고, 0_원본은 컴파일하되 5_규범자료·6_참고자료는 파싱만 하며 7_개인정보이미지는 문서 작성용으로 분리해줘."
+  short_description: "판단 기준을 추출하고 새 선택 예측으로 검증하는 개인화 볼트"
+  default_prompt: "$second-brain 스킬로 이 폴더의 볼트 상태를 확인하고, 내 판단 규칙을 추출하거나 검증할 수 있는 다음 단계를 알려줘."
