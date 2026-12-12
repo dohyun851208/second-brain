@@ -93,6 +93,12 @@ class VaultTests(unittest.TestCase):
             self.counts()
         self.assertEqual(compare.main([str(self.v)]), 2)
 
+    def test_reviewed_without_a_rule_is_not_requeued(self):
+        for i, state in enumerate(("검토완료(무신호)", "보류(화자)", "제외(타인)", "-")):
+            self.row(self.put(f"0_원본/{i}.txt"), f"{i}.md", state)
+            self.put(f"1_파싱/{i}.md")
+        self.assertEqual(self.counts(), {"증류 대기": 1})
+
     def test_empty_vault_and_missing_module(self):
         self.assertEqual(self.counts(), {})
         (self.v / "2_두뇌/글쓰기.md").rename(self.v / "2_두뇌/쓰기.md")
