@@ -31,6 +31,8 @@ NAME_TOKEN = "{{이름}}"
 # list in SKILL.md "업그레이드 · 복구" (tests/test_structure.py checks this).
 VAULT_OWNED_DIRS = ("2_두뇌/",)
 VAULT_OWNED_FILES = {
+    "3_프로젝트/목록.md",
+    "4_전문팀/목록.md",
     "5_규범자료/자료목록.md",
     "6_참고자료/자료목록.md",
     "7_개인정보이미지/자산목록.md",
@@ -44,6 +46,8 @@ IGNORED_PARTS = {"__pycache__", "보관", "_판단검증"}
 
 
 def is_vault_owned(rel: str) -> bool:
+    if rel.startswith(("3_프로젝트/", "4_전문팀/")):
+        return rel not in {"3_프로젝트/_안내.md", "4_전문팀/_안내.md"}
     return rel in VAULT_OWNED_FILES or rel.startswith(VAULT_OWNED_DIRS)
 
 

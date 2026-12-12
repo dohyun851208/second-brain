@@ -90,7 +90,13 @@ def check_library(root, layer, issues):
         for line in register.read_text(encoding="utf-8-sig").splitlines():
             row = cells(line)
             if line.startswith("|") and len(row) >= 5 and row[3]:
-                registered.add(key(row[3], layer))
+                # Some 4.x registers mark the source Markdown as its own parsed copy.
+                source = key(row[0], layer)
+                if (source.lower().endswith(".md")
+                        and re.fullmatch(r"원본이\s*(?:md|마크다운)(?:라|이므로)?\s*파싱본\s*겸함", row[3], re.I)):
+                    registered.add(source)
+                else:
+                    registered.add(key(row[3], layer))
 
     paired = set()
     for rel, path in files.items():
@@ -212,6 +218,14 @@ def inspect_vault(root: Path) -> dict:
     }
 
 
+def connection_summary(root):
+    if not any((root / layer).exists() for layer in ("3_프로젝트", "4_전문팀")):
+        return {"상태": "미설치"}
+    from workspace_check import run
+    return run(root.resolve(), argparse.Namespace(local=True, project=None, team=None,
+               store=None, dest=None, details=False, resume=None))
+
+
 def main():
     parser = argparse.ArgumentParser(description="볼트 대장 읽기 전용 점검")
     parser.add_argument("vault", nargs="?", type=Path, default=Path(__file__).resolve().parents[1])
@@ -219,6 +233,7 @@ def main():
     args = parser.parse_args()
     try:
         result = inspect_vault(args.vault)
+        result["workspaces"] = connection_summary(args.vault)
     except (OSError, ValueError) as exc:
         message = str(exc) if type(exc) is ValueError else type(exc).__name__
         parser.error(f"점검 불가 ({message}). 파일·폴더와 읽기 권한을 확인하세요.")
