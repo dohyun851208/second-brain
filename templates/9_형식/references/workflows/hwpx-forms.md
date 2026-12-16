@@ -5,7 +5,7 @@ Kordoc을 실행하기 전에 `9_형식/references/kordoc.md`의 환경 설정�
 
 ## 1. 먼저 분석
 
-- 읽기·텍스트 구조 확인: `npx -y kordoc@^4 원본.hwp -o 원본.md`
+- 읽기·텍스트 구조 확인: `npx -y kordoc@^4 원본.hwp -o 원본.md` (기본 파싱은 보이지 않는 틀 표를 문단으로 푼다. 편집용 구조는 `--keep-layout-tables --keep-empty-cols`를 켜서 확인한다)
 - HWPX 필드 확인: `npx -y kordoc@^4 fill 양식.hwpx --dry-run`
 - 쓰기 전에 양식 전체의 필수·선택 항목과 이미지 칸·별도 첨부·서명·날인란을 확인한다. 작업 중 뒤늦게 발견해도 같은 승인·배치 규칙을 적용한다.
 - 원본은 항상 보존하고 출력 경로를 별도로 지정한다.
@@ -22,9 +22,9 @@ npx -y kordoc@^4 patch 원본.hwpx 편집.md -o 원본_완성본.hwpx
 ```
 
 `patch`는 원본 포맷을 유지한다. 내장 재검증을 끄는 `--no-verify`는 사용하지 않는다.
-편집 md는 UTF-8·LF로 저장한다. exit 0이어도 stderr에 검증 잔차가 있으면 결과를 재파싱해 의도한 편집과 대조한다. exit 2면 stderr의 `SKIP` 목록에 있는 미적용 편집을 지원되는 형태로 다시 반영하거나 사용자에게 알린다.
+편집 md는 UTF-8·LF로 저장한다. exit 0이어도 stderr에 검증 잔차가 있으면 결과를 재파싱해 의도한 편집과 대조한다. exit 2면 stderr의 `SKIP` 또는 `--json`의 `skipped`에 있는 미적용 편집을 지원되는 형태로 다시 반영하거나 사용자에게 알린다.
 
-exit 2에서 생긴 `.rewrite.hwpx` 대체본도 자동으로 완성본으로 삼지 않는다. 원본 서식·미적용 내용·페이지를 따로 검수한다. HWPX 문단 추가·삭제는 기본 지원하며 필요하면 `--no-structure`로 막는다.
+exit 2에서 생긴 `.rewrite.hwpx` 대체본도 자동으로 완성본으로 삼지 않는다. 원본 서식·미적용 내용·페이지를 따로 검수한다. HWPX 문단 추가·삭제는 기본 지원하며 필요하면 `--no-structure`로 막는다. HWP도 4.25.32부터 문단·표 행 추가·삭제를 반영하지만 중첩 표 추가·삭제 등은 건너뛴다(`9_형식/references/kordoc.md`의 patch 절).
 
 ### HWPX 양식 채우기
 

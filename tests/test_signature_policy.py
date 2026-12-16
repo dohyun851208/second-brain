@@ -19,7 +19,7 @@ def read(*parts: str) -> str:
 class ImagePolicyTests(unittest.TestCase):
     def test_system_version_matches_release(self):
         for text in (read("AGENTS.md"), (ROOT / "README.md").read_text(encoding="utf-8")):
-            self.assertIn("시스템 버전: 5.1", text)
+            self.assertIn("시스템 버전: 5.2", text)
 
     def test_conductor_keeps_the_rules_that_fail_silently(self):
         agents = read("AGENTS.md")
